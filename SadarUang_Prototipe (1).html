@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SadarUang – AI Emotional Spending Detector</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f0f0; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; padding: 0; }
+  .phone { width: 100%; max-width: 430px; min-height: 100vh; background: #fff; display: flex; flex-direction: column; position: relative; }
+  .statusbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 20px 0; font-size: 12px; font-weight: 600; color: #111; }
+  .statusbar-icons { display: flex; gap: 6px; align-items: center; }
+  .appbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 18px 8px; border-bottom: 0.5px solid #e8e8e8; }
+  .appbar-brand { display: flex; align-items: center; gap: 8px; }
+  .appbar-logo { width: 30px; height: 30px; border-radius: 50%; background: #E1F5EE; display: flex; align-items: center; justify-content: center; }
+  .appbar-logo svg { width: 18px; height: 18px; }
+  .appbar-name { font-size: 16px; font-weight: 700; color: #0F6E56; letter-spacing: -0.3px; }
+  .appbar-sub { font-size: 11px; color: #888; }
+  .bell-btn { width: 36px; height: 36px; border-radius: 50%; background: #f5f5f5; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; position: relative; }
+  .notif-dot { width: 8px; height: 8px; background: #E24B4A; border-radius: 50%; position: absolute; top: 6px; right: 6px; border: 1.5px solid #fff; }
+  .screen { display: none; flex: 1; overflow-y: auto; padding: 16px 18px 80px; }
+  .screen.active { display: block; }
+  .navbar { display: flex; justify-content: space-around; padding: 8px 0 12px; border-top: 0.5px solid #e8e8e8; background: #fff; position: sticky; bottom: 0; }
+  .nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; border: none; background: none; padding: 0 12px; }
+  .nav-item svg { width: 22px; height: 22px; }
+  .nav-label { font-size: 10px; font-weight: 500; }
+  .nav-item.active .nav-label, .nav-item.active svg { color: #0F6E56; stroke: #0F6E56; }
+  .nav-item svg, .nav-label { color: #aaa; stroke: #aaa; transition: color 0.15s, stroke 0.15s; }
+  .card { background: #fff; border-radius: 14px; border: 0.5px solid #e8e8e8; padding: 14px 16px; margin-bottom: 12px; }
+  .card-green { background: #E1F5EE; border-color: #9FE1CB; }
+  .card-red { background: #FCEBEB; border-color: #F7C1C1; }
+  .card-amber { background: #FAEEDA; border-color: #FAC775; }
+  .card-blue { background: #E6F1FB; border-color: #B5D4F4; }
+  .card-purple { background: #EEEDFE; border-color: #CECBF6; }
+  h1 { font-size: 22px; font-weight: 700; color: #111; }
+  h2 { font-size: 17px; font-weight: 600; color: #111; margin-bottom: 12px; }
+  h3 { font-size: 14px; font-weight: 600; color: #333; }
+  p { font-size: 13px; color: #555; line-height: 1.5; }
+  .label { font-size: 11px; color: #888; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+  .big-num { font-size: 26px; font-weight: 700; }
+  .green-text { color: #0F6E56; }
+  .red-text { color: #A32D2D; }
+  .amber-text { color: #854F0B; }
+  .blue-text { color: #185FA5; }
+  .purple-text { color: #534AB7; }
+  .muted { color: #888; }
+  .progress-wrap { height: 6px; background: rgba(0,0,0,0.08); border-radius: 3px; overflow: hidden; margin-top: 6px; }
+  .progress-fill { height: 100%; border-radius: 3px; transition: width 0.4s; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 18px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: opacity 0.15s, transform 0.1s; }
+  .btn:active { transform: scale(0.97); opacity: 0.85; }
+  .btn-primary { background: #0F6E56; color: #fff; width: 100%; }
+  .btn-outline { background: #fff; color: #0F6E56; border: 1.5px solid #0F6E56; width: 100%; }
+  .btn-danger { background: #E24B4A; color: #fff; }
+  .btn-amber { background: #BA7517; color: #fff; width: 100%; }
+  .btn-sm { padding: 6px 14px; font-size: 12px; border-radius: 8px; }
+  .btn-row { display: flex; gap: 10px; }
+  .btn-row .btn { flex: 1; }
+  label { font-size: 13px; color: #555; font-weight: 500; display: block; margin-bottom: 4px; }
+  input[type=text], input[type=number], input[type=email], input[type=password], select, textarea { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #ddd; font-size: 14px; color: #111; background: #fafafa; margin-bottom: 12px; appearance: none; -webkit-appearance: none; outline: none; }
+  input:focus, select:focus { border-color: #0F6E56; background: #fff; }
+  textarea { resize: none; min-height: 70px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .chip-green { background: #E1F5EE; color: #0F6E56; }
+  .chip-red { background: #FCEBEB; color: #A32D2D; }
+  .chip-amber { background: #FAEEDA; color: #854F0B; }
+  .chip-blue { background: #E6F1FB; color: #185FA5; }
+  .chip-purple { background: #EEEDFE; color: #534AB7; }
+  .cat-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .cat-icon { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .cat-detail { flex: 1; min-width: 0; }
+  .cat-detail .top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 500; }
+  .cat-detail .amt { font-weight: 700; }
+  .txn-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 0.5px solid #f0f0f0; }
+  .txn-item:last-child { border-bottom: none; }
+  .txn-left { display: flex; align-items: center; gap: 10px; }
+  .txn-icon { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .txn-name { font-size: 13px; font-weight: 500; }
+  .txn-meta { font-size: 11px; color: #aaa; }
+  .txn-amount { font-size: 13px; font-weight: 700; }
+  .ai-badge { display: flex; gap: 10px; align-items: flex-start; background: #FAEEDA; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; border: 1px solid #FAC775; }
+  .ai-badge-icon { width: 32px; height: 32px; border-radius: 50%; background: #EF9F27; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .ai-badge h3 { color: #633806; margin-bottom: 3px; }
+  .ai-badge p { color: #854F0B; font-size: 12px; }
+  .saving-target { display: flex; flex-direction: column; gap: 6px; background: #EEEDFE; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+  .saving-target .top-row { display: flex; justify-content: space-between; align-items: center; }
+  .countdown-circle { width: 110px; height: 110px; border-radius: 50%; background: #E1F5EE; border: 3px solid #1D9E75; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0 auto 12px; }
+  .countdown-time { font-size: 20px; font-weight: 700; color: #0F6E56; }
+  .countdown-label { font-size: 10px; color: #0F6E56; }
+  .check-item { display: flex; gap: 10px; align-items: flex-start; background: #fafafa; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; border: 1.5px solid #eee; transition: border-color 0.15s, background 0.15s; }
+  .check-item.checked { background: #E1F5EE; border-color: #1D9E75; }
+  .check-item input { display: none; }
+  .check-box { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid #ccc; flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center; transition: background 0.15s, border-color 0.15s; }
+  .check-item.checked .check-box { background: #0F6E56; border-color: #0F6E56; }
+  .check-box-tick { display: none; }
+  .check-item.checked .check-box-tick { display: block; }
+  .check-text { font-size: 13px; color: #333; line-height: 1.4; }
+  .wallet-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; background: #f5f5f5; border-radius: 20px; font-size: 12px; font-weight: 600; color: #333; margin: 3px; }
+  #toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px); background: #0F6E56; color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 500; opacity: 0; transition: opacity 0.3s, transform 0.3s; pointer-events: none; z-index: 999; white-space: nowrap; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  @media (min-width: 430px) {
+    body { padding: 20px; align-items: center; }
+    .phone { min-height: auto; max-height: 820px; border-radius: 28px; border: 1px solid #ccc; overflow: hidden; box-shadow: 0 8px 40px rgba(0,0,0,0.13); }
+  }
+  .auth-overlay { position:absolute; inset:0; background:#fff; z-index:200; display:flex; flex-direction:column; overflow-y:auto; }
+  .auth-overlay.hidden { display:none; }
+  .auth-hero { background:linear-gradient(155deg,#0F6E56 0%,#1D9E75 55%,#5DCAA5 100%); padding:52px 28px 38px; display:flex; flex-direction:column; align-items:center; text-align:center; position:relative; overflow:hidden; flex-shrink:0; }
+  .auth-hero::before { content:''; position:absolute; top:-40px; right:-40px; width:170px; height:170px; border-radius:50%; background:rgba(255,255,255,0.07); }
+  .auth-hero::after  { content:''; position:absolute; bottom:-28px; left:-28px; width:120px; height:120px; border-radius:50%; background:rgba(255,255,255,0.05); }
+  .auth-logo-wrap { width:70px; height:70px; border-radius:22px; background:rgba(255,255,255,0.2); border:1.5px solid rgba(255,255,255,0.35); display:flex; align-items:center; justify-content:center; margin-bottom:14px; }
+  .auth-hero h1 { font-size:26px; font-weight:800; color:#fff; letter-spacing:-0.5px; }
+  .auth-hero p  { font-size:13px; color:rgba(255,255,255,0.82); margin-top:5px; line-height:1.55; }
+  .auth-tabs { display:flex; background:#f0f0f0; margin:20px 20px 0; border-radius:12px; padding:3px; flex-shrink:0; }
+  .auth-tab  { flex:1; padding:10px; border:none; background:none; border-radius:10px; font-size:14px; font-weight:600; color:#888; cursor:pointer; transition:background .2s,color .2s; }
+  .auth-tab.active { background:#fff; color:#0F6E56; box-shadow:0 1px 5px rgba(0,0,0,0.1); }
+  .auth-body { padding:20px 20px 36px; }
+  .auth-form { display:none; }
+  .auth-form.active { display:block; }
+  .inp-wrap { position:relative; margin-bottom:12px; }
+  .inp-wrap .iico { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:#bbb; display:flex; pointer-events:none; }
+  .inp-wrap input { padding-left:38px !important; padding-right:38px; margin-bottom:0; border-radius:12px; border:1.5px solid #e8e8e8; font-size:14px; }
+  .inp-wrap input:focus { border-color:#0F6E56; background:#fff; }
+  .eye-btn { position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; color:#bbb; display:flex; padding:4px; }
+  .auth-err { background:#FCEBEB; border:1px solid #F7C1C1; border-radius:10px; padding:10px 12px; font-size:12px; color:#A32D2D; margin-bottom:12px; display:none; }
+  .auth-ok  { background:#E1F5EE; border:1px solid #9FE1CB; border-radius:10px; padding:10px 12px; font-size:12px; color:#0F6E56; margin-bottom:12px; display:none; }
+  .pw-bar { height:4px; border-radius:2px; background:#eee; overflow:hidden; margin:-6px 0 12px; }
+  .pw-fill { height:100%; border-radius:2px; width:0; transition:width .3s,background .3s; }
+  .lupa { display:block; text-align:right; font-size:12px; color:#0F6E56; font-weight:600; margin-top:-6px; margin-bottom:14px; cursor:pointer; }
+  .auth-hint { text-align:center; font-size:12px; color:#aaa; margin-top:12px; }
+  .auth-hint span { color:#0F6E56; font-weight:600; cursor:pointer; }
+  .logout-btn { width:32px; height:32px; border-radius:50%; background:#FCEBEB; border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <!-- AUTH OVERLAY -->
+  <div class="auth-overlay" id="auth-overlay">
+    <div class="auth-hero">
+      <div class="auth-logo-wrap">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 14.93V18h-2v-1.07A5.002 5.002 0 017 12h2a3 3 0 006 0h2a5.002 5.002 0 01-4 4.93zM12 10a2 2 0 100-4 2 2 0 000 4z" fill="#fff"/></svg>
+      </div>
+      <h1>SadarUang</h1>
+      <p>Kelola uang dengan sadar,<br>belanja lebih bijak.</p>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-masuk" onclick="authTab('masuk')">Masuk</button>
+      <button class="auth-tab" id="tab-daftar" onclick="authTab('daftar')">Daftar</button>
+    </div>
+    <div class="auth-body">
+      <div class="auth-form active" id="form-masuk">
+        <div class="auth-err" id="err-masuk"></div>
+        <div class="inp-wrap">
+          <span class="iico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></span>
+          <input type="email" id="m-email" placeholder="Email">
+        </div>
+        <div class="inp-wrap">
+          <span class="iico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></span>
+          <input type="password" id="m-pw" placeholder="Password">
+          <button class="eye-btn" type="button" onclick="lihatPw('m-pw',this)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        </div>
+        <span class="lupa" onclick="lupaPw()">Lupa password?</span>
+        <button class="btn btn-primary" onclick="doMasuk()" style="border-radius:12px;">Masuk →</button>
+        <p class="auth-hint" style="margin-top:14px;">Belum punya akun? <span onclick="authTab('daftar')">Daftar gratis</span></p>
+      </div>
+      <div class="auth-form" id="form-daftar">
+        <div class="auth-err" id="err-daftar"></div>
+        <div class="auth-ok"  id="ok-daftar"></div>
+        <div class="inp-wrap">
+          <span class="iico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+          <input type="text" id="d-nama" placeholder="Nama lengkap">
+        </div>
+        <div class="inp-wrap">
+          <span class="iico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></span>
+          <input type="email" id="d-email" placeholder="Email">
+        </div>
+        <div class="inp-wrap">
+          <span class="iico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></span>
+          <input type="password" id="d-pw" placeholder="Buat password (min. 8 karakter)" oninput="cekKuatPw(this.value)">
+          <button class="eye-btn" type="button" onclick="lihatPw('d-pw',this)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        </div>
+        <div class="pw-bar"><div class="pw-fill" id="pw-fill"></div></div>
+        <div class="inp-wrap">
+          <span class="iico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></span>
+          <input type="password" id="d-pw2" placeholder="Konfirmasi password">
+          <button class="eye-btn" type="button" onclick="lihatPw('d-pw2',this)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        </div>
+        <button class="btn btn-primary" onclick="doDaftar()" style="border-radius:12px;">Buat akun gratis →</button>
+        <p class="auth-hint">Sudah punya akun? <span onclick="authTab('masuk')">Masuk</span></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status bar -->
+  <div class="statusbar">
+    <span id="jam-statusbar">9:41</span>
+    <div class="statusbar-icons">
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><rect x="0" y="3" width="3" height="9" rx="1" fill="#111" opacity="0.3"/><rect x="4.5" y="2" width="3" height="10" rx="1" fill="#111" opacity="0.5"/><rect x="9" y="0.5" width="3" height="11.5" rx="1" fill="#111" opacity="0.75"/><rect x="13.5" y="0" width="2.5" height="12" rx="1" fill="#111"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M8 3C10.5 3 12.7 4.2 14 6.1" stroke="#111" stroke-width="1.5" stroke-linecap="round"/><path d="M5 5.5C6.3 4.3 7.6 3.7 8 3.7" stroke="#111" stroke-width="1.5" stroke-linecap="round"/><path d="M2 8C3.5 5.7 5.6 4.2 8 4.2" stroke="#111" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="10" r="1.2" fill="#111"/></svg>
+      <svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="0.5" y="0.5" width="20" height="11" rx="3" stroke="#111" stroke-opacity="0.35"/><rect x="21.5" y="3.5" width="2" height="5" rx="1" fill="#111" fill-opacity="0.4"/><rect x="2" y="2" width="14" height="8" rx="2" fill="#111"/></svg>
+    </div>
+  </div>
+
+  <!-- App bar -->
+  <div class="appbar">
+    <div class="appbar-brand">
+      <div class="appbar-logo">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 14.93V18h-2v-1.07A5.002 5.002 0 017 12h2a3 3 0 006 0h2a5.002 5.002 0 01-4 4.93zM12 10a2 2 0 100-4 2 2 0 000 4z" fill="#0F6E56"/></svg>
+      </div>
+      <div>
+        <div class="appbar-name">SadarUang</div>
+        <div class="appbar-sub">AI Emotional Spending Detector</div>
+      </div>
+    </div>
+    <button class="bell-btn" onclick="showToast('Tidak ada notifikasi baru')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.8"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/></svg>
+      <div class="notif-dot"></div>
+    </button>
+    <button class="logout-btn" title="Keluar" onclick="doKeluar()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#A32D2D" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+    </button>
+  </div>
+
+  <!-- SCREEN: BERANDA -->
+  <div id="screen-home" class="screen active">
+    <div style="margin-bottom:14px;">
+      <p class="muted" style="font-size:12px;" id="sapaan-waktu">Selamat pagi,</p>
+      <h1 id="sapaan-nama">Halo 👋</h1>
+      <p style="font-size:12px; color:#aaa;" id="tanggal-hari">–</p>
+    </div>
+    <div class="card card-green" style="margin-bottom:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+        <div>
+          <p class="label green-text" style="font-size:11px;">Sisa budget bulan ini</p>
+          <div class="big-num green-text">Rp 750.000</div>
+          <p style="font-size:12px; color:#0F6E56; margin-top:2px;">dari total Rp 2.500.000</p>
+        </div>
+        <div class="chip chip-green">70% aman</div>
+      </div>
+      <div class="progress-wrap" style="margin-top:10px;">
+        <div class="progress-fill" style="width:70%; background:#0F6E56;"></div>
+      </div>
+    </div>
+    <div class="ai-badge" onclick="goToScreen('refleksi')">
+      <div class="ai-badge-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+      </div>
+      <div>
+        <h3>⚡ AI Detector aktif</h3>
+        <p>Terdeteksi 3x transaksi belanja online dalam 2 hari. Pola serupa terjadi setelah scroll TikTok malam hari.</p>
+        <button class="btn btn-sm" style="background:#EF9F27; color:#412402; margin-top:8px;" onclick="event.stopPropagation(); goToScreen('refleksi')">Lihat refleksi →</button>
+      </div>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px;">
+      <div class="card" style="padding:12px; margin:0;">
+        <p class="label">Pengeluaran bulan ini</p>
+        <div style="font-size:18px; font-weight:700; color:#111; margin-top:4px;">Rp 1.750.000</div>
+        <div class="chip chip-green" style="margin-top:6px;">↓ 12% vs bulan lalu</div>
+      </div>
+      <div class="card" style="padding:12px; margin:0;">
+        <p class="label">Impulsif dicegah</p>
+        <div style="font-size:18px; font-weight:700; color:#534AB7; margin-top:4px;">Rp 500.000</div>
+        <div class="chip chip-purple" style="margin-top:6px;">5 transaksi ditunda</div>
+      </div>
+    </div>
+    <h2 style="margin-bottom:10px;">Pengeluaran per kategori</h2>
+    <div class="card" style="padding:12px 14px;">
+      <div class="cat-row">
+        <div class="cat-icon" style="background:#EAF3DE;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3B6D11" stroke-width="2"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg></div>
+        <div class="cat-detail"><div class="top"><span>Makanan & minuman</span><span class="amt">Rp 700.000</span></div><div class="progress-wrap"><div class="progress-fill" style="width:40%; background:#639922;"></div></div></div>
+      </div>
+      <div class="cat-row">
+        <div class="cat-icon" style="background:#E6F1FB;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#185FA5" stroke-width="2"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
+        <div class="cat-detail"><div class="top"><span>Transportasi</span><span class="amt">Rp 350.000</span></div><div class="progress-wrap"><div class="progress-fill" style="width:20%; background:#378ADD;"></div></div></div>
+      </div>
+      <div class="cat-row">
+        <div class="cat-icon" style="background:#FAECE7;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#993C1D" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18M16 10a4 4 0 01-8 0"/></svg></div>
+        <div class="cat-detail"><div class="top"><span>Belanja online ⚠️</span><span class="amt red-text">Rp 525.000</span></div><div class="progress-wrap"><div class="progress-fill" style="width:30%; background:#D85A30;"></div></div></div>
+      </div>
+      <div class="cat-row" style="margin-bottom:0;">
+        <div class="cat-icon" style="background:#FAEEDA;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#854F0B" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+        <div class="cat-detail"><div class="top"><span>Hiburan</span><span class="amt">Rp 175.000</span></div><div class="progress-wrap"><div class="progress-fill" style="width:10%; background:#BA7517;"></div></div></div>
+      </div>
+    </div>
+    <h2 style="margin-top:14px; margin-bottom:10px;">Transaksi terbaru</h2>
+    <div class="card" style="padding:4px 14px;">
+      <div class="txn-item">
+        <div class="txn-left">
+          <div class="txn-icon" style="background:#EAF3DE;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3B6D11" stroke-width="2"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg></div>
+          <div><div class="txn-name">Kopi Kenangan</div><div class="txn-meta">GoPay · Hari ini 08:30</div></div>
+        </div>
+        <span class="txn-amount red-text">– Rp 38.000</span>
+      </div>
+      <div class="txn-item">
+        <div class="txn-left">
+          <div class="txn-icon" style="background:#FAECE7;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#993C1D" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18M16 10a4 4 0 01-8 0"/></svg></div>
+          <div><div class="txn-name">Shopee – Skincare set <span class="chip chip-amber" style="font-size:10px; padding:2px 6px;">ditunda 24j</span></div><div class="txn-meta">ShopeePay · Kemarin 23:14</div></div>
+        </div>
+        <span class="txn-amount amber-text">Rp 280.000</span>
+      </div>
+      <div class="txn-item">
+        <div class="txn-left">
+          <div class="txn-icon" style="background:#E6F1FB;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#185FA5" stroke-width="2"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
+          <div><div class="txn-name">Grab – ojek kampus</div><div class="txn-meta">OVO · Kemarin 07:55</div></div>
+        </div>
+        <span class="txn-amount red-text">– Rp 15.000</span>
+      </div>
+    </div>
+    <div class="btn-row" style="margin-top:14px;">
+      <button class="btn btn-primary" onclick="goToScreen('catat')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Catat pengeluaran
+      </button>
+      <button class="btn btn-outline" onclick="goToScreen('tunda')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0F6E56" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Tunda beli
+      </button>
+    </div>
+  </div>
+
+  <!-- SCREEN: CATAT -->
+  <div id="screen-catat" class="screen">
+    <h2>Catat pengeluaran</h2>
+    <label>Jumlah (Rp)</label>
+    <input type="number" id="inp-jumlah" placeholder="contoh: 75000" style="font-size:20px; font-weight:700; color:#0F6E56;">
+    <label>Kategori</label>
+    <select id="inp-kategori">
+      <option value="makan">🍜 Makanan & minuman</option>
+      <option value="transport">🚗 Transportasi</option>
+      <option value="belanja" selected>🛍️ Belanja online</option>
+      <option value="hiburan">🎬 Hiburan</option>
+      <option value="pendidikan">📚 Pendidikan</option>
+      <option value="lainnya">📦 Lainnya</option>
+    </select>
+    <label>Metode pembayaran</label>
+    <select id="inp-metode">
+      <option>GoPay</option>
+      <option>OVO</option>
+      <option>ShopeePay</option>
+      <option>Dana</option>
+      <option>Transfer bank</option>
+      <option>Tunai</option>
+    </select>
+    <label>Platform (jika belanja online)</label>
+    <select id="inp-platform">
+      <option>Shopee</option>
+      <option>Tokopedia</option>
+      <option>TikTok Shop</option>
+      <option>Lazada</option>
+      <option>Instagram Shop</option>
+      <option>– (bukan belanja online)</option>
+    </select>
+    <label>Catatan produk</label>
+    <input type="text" id="inp-catatan" placeholder="contoh: Sepatu sneakers diskon flash sale">
+    <label>Mood saat belanja</label>
+    <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;" id="mood-selector">
+      <button class="btn btn-sm" style="background:#E1F5EE; color:#0F6E56; border:1.5px solid #9FE1CB;" onclick="selectMood(this,'happy')">😊 Bahagia</button>
+      <button class="btn btn-sm" style="background:#f5f5f5; color:#555; border:1.5px solid #eee;" onclick="selectMood(this,'bored')">😐 Bosan</button>
+      <button class="btn btn-sm" style="background:#f5f5f5; color:#555; border:1.5px solid #eee;" onclick="selectMood(this,'stressed')">😰 Stres</button>
+      <button class="btn btn-sm" style="background:#f5f5f5; color:#555; border:1.5px solid #eee;" onclick="selectMood(this,'fomo')">😱 FOMO</button>
+      <button class="btn btn-sm" style="background:#f5f5f5; color:#555; border:1.5px solid #eee;" onclick="selectMood(this,'sad')">😔 Sedih</button>
+    </div>
+    <button class="btn btn-primary" onclick="simpanTransaksi()" id="btn-simpan">Analisis & simpan →</button>
+    <div id="ai-result" style="display:none; margin-top:14px;">
+      <div class="card card-amber">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#854F0B" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+          <h3 class="amber-text">⚡ AI Emotional Spending Detector</h3>
+        </div>
+        <p id="ai-msg" style="color:#633806; font-size:13px; margin-bottom:10px;"></p>
+        <div class="btn-row">
+          <button class="btn btn-sm btn-amber" onclick="goToScreen('tunda')">Tunda 24 jam →</button>
+          <button class="btn btn-sm" style="background:#fff; color:#854F0B; border:1.5px solid #EF9F27;" onclick="lanjutBeli()">Tetap beli</button>
+        </div>
+      </div>
+    </div>
+    <div id="simpan-ok" style="display:none; margin-top:14px;">
+      <div class="card card-green" style="display:flex; align-items:center; gap:8px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F6E56" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        <p style="color:#0F6E56; font-weight:600;">Transaksi berhasil disimpan!</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN: REFLEKSI -->
+  <div id="screen-refleksi" class="screen">
+    <h2>Refleksi sebelum belanja</h2>
+    <p style="margin-bottom:14px;">Luangkan 30 detik untuk merefleksikan keputusan belanja ini. Ini yang membedakan SadarUang dari app keuangan biasa.</p>
+    <div class="card" style="margin-bottom:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3>Produk yang ingin dibeli</h3>
+        <span class="chip chip-red">⚠️ impulsif terdeteksi</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:13px; padding:4px 0; border-bottom:0.5px solid #f0f0f0;"><span class="muted">Produk</span><span style="font-weight:600;">Skincare set premium</span></div>
+      <div style="display:flex; justify-content:space-between; font-size:13px; padding:4px 0; border-bottom:0.5px solid #f0f0f0;"><span class="muted">Harga</span><span style="font-weight:600; color:#E24B4A;">Rp 280.000</span></div>
+      <div style="display:flex; justify-content:space-between; font-size:13px; padding:4px 0; border-bottom:0.5px solid #f0f0f0;"><span class="muted">Platform</span><span style="font-weight:600;">Shopee</span></div>
+      <div style="display:flex; justify-content:space-between; font-size:13px; padding:4px 0;"><span class="muted">Waktu</span><span style="font-weight:600;">Kemarin 23:14 🌙</span></div>
+    </div>
+    <div class="ai-badge" style="margin-bottom:14px;">
+      <div class="ai-badge-icon">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+      </div>
+      <div>
+        <h3>Analisis AI SadarUang</h3>
+        <p>Pola serupa terdeteksi <strong style="color:#633806;">3 kali dalam 7 hari terakhir</strong>, biasanya terjadi antara pukul 21.00–00.00 setelah scroll media sosial. Total potensi pengeluaran impulsif minggu ini: <strong style="color:#633806;">Rp 780.000</strong>.</p>
+      </div>
+    </div>
+    <h3 style="margin-bottom:10px;">Jawab 3 pertanyaan ini dulu</h3>
+    <div class="check-item" id="chk1" onclick="toggleCheck('chk1')">
+      <div class="check-box"><svg class="check-box-tick" width="10" height="10" viewBox="0 0 12 12" fill="none"><polyline points="2 6 5 9 10 3" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></div>
+      <span class="check-text">Ini kebutuhan nyata, bukan hanya keinginan sesaat karena FOMO atau promosi</span>
+    </div>
+    <div class="check-item" id="chk2" onclick="toggleCheck('chk2')">
+      <div class="check-box"><svg class="check-box-tick" width="10" height="10" viewBox="0 0 12 12" fill="none"><polyline points="2 6 5 9 10 3" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></div>
+      <span class="check-text">Harga sesuai dengan sisa budget bulan ini (Rp 750.000)</span>
+    </div>
+    <div class="check-item" id="chk3" onclick="toggleCheck('chk3')">
+      <div class="check-box"><svg class="check-box-tick" width="10" height="10" viewBox="0 0 12 12" fill="none"><polyline points="2 6 5 9 10 3" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></div>
+      <span class="check-text">Aku sedang tidak dalam kondisi stres, bosan, atau capek saat memutuskan ini</span>
+    </div>
+    <div id="refleksi-result" style="margin-top:12px; display:none;">
+      <div class="card card-green">
+        <p style="color:#0F6E56; font-weight:600;">Semua checklist centang! Kamu sudah refleksi dengan baik. Mau tetap beli atau tunda dulu?</p>
+      </div>
+    </div>
+    <div class="btn-row" style="margin-top:14px;">
+      <button class="btn btn-primary" onclick="goToScreen('tunda')">Tunda 24 jam ✓</button>
+      <button class="btn btn-outline" onclick="cekRefleksi()">Lanjut beli</button>
+    </div>
+  </div>
+
+  <!-- SCREEN: TUNDA -->
+  <div id="screen-tunda" class="screen">
+    <h2>Tunda beli (cooling-off)</h2>
+    <p style="margin-bottom:14px;">Beri dirimu waktu 24 jam sebelum memutuskan. Penelitian menunjukkan 70% keinginan impulsif menghilang setelah 24 jam.</p>
+    <div class="card" style="text-align:center; padding:20px 16px; margin-bottom:12px;">
+      <p style="font-size:12px; color:#888; margin-bottom:8px;">Skincare set premium · Rp 280.000</p>
+      <div class="countdown-circle">
+        <div class="countdown-time" id="tunda-countdown">23:47:12</div>
+        <div class="countdown-label">tersisa</div>
+      </div>
+      <p style="font-size:12px; color:#0F6E56; font-weight:600;">Waktumu masih banyak untuk berpikir 💪</p>
+    </div>
+    <div class="btn-row" style="margin-bottom:14px;">
+      <button class="btn btn-primary" onclick="batalkanDanTabung()">Batalkan & tabung</button>
+      <button class="btn btn-outline" onclick="showToast('Transaksi dilanjutkan')">Tetap beli</button>
+    </div>
+    <div class="card card-purple" style="margin-bottom:14px;">
+      <p class="label purple-text">Total berhasil ditabung dari tunda beli</p>
+      <div style="font-size:22px; font-weight:700; color:#534AB7;" id="total-saved">Rp 780.000</div>
+      <p style="font-size:12px; color:#534AB7; margin-top:2px;">dari 5 transaksi yang berhasil dicegah</p>
+    </div>
+    <h2 style="margin-bottom:10px;">Riwayat tunda beli bulan ini</h2>
+    <div class="card" style="padding:6px 14px;" id="tunda-list">
+      <div class="txn-item">
+        <div class="txn-left">
+          <div class="txn-icon" style="background:#FAECE7;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#993C1D" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18M16 10a4 4 0 01-8 0"/></svg></div>
+          <div><div class="txn-name">Skincare set Shopee</div><div class="txn-meta">Kemarin 23:14</div></div>
+        </div>
+        <span class="chip chip-amber">Menunggu</span>
+      </div>
+      <div class="txn-item">
+        <div class="txn-left">
+          <div class="txn-icon" style="background:#FAECE7;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#993C1D" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18M16 10a4 4 0 01-8 0"/></svg></div>
+          <div><div class="txn-name">Sepatu sneakers TikTok Shop</div><div class="txn-meta">3 hari lalu · Rp 350.000</div></div>
+        </div>
+        <span class="chip chip-green">Ditabung</span>
+      </div>
+      <div class="txn-item">
+        <div class="txn-left">
+          <div class="txn-icon" style="background:#FAEEDA;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#854F0B" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+          <div><div class="txn-name">Tiket konser Coldplay</div><div class="txn-meta">5 hari lalu · Rp 150.000</div></div>
+        </div>
+        <span class="chip chip-red">Tetap dibeli</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN: TABUNGAN -->
+  <div id="screen-tabungan" class="screen">
+    <h2>Target tabungan</h2>
+    <div class="card" style="text-align:center; margin-bottom:14px;">
+      <p class="label" style="margin-bottom:8px;">Skor kesehatan finansial</p>
+      <div style="font-size:48px; font-weight:800; color:#0F6E56; line-height:1;">78</div>
+      <div class="chip chip-green" style="margin:6px auto;">Baik</div>
+      <p style="font-size:12px; color:#888; margin-top:6px;">Naik +6 poin dari bulan lalu 🎉</p>
+      <div class="progress-wrap" style="margin-top:10px;"><div class="progress-fill" style="width:78%; background:#0F6E56;"></div></div>
+    </div>
+    <h2 style="margin-bottom:10px;">Target aktif</h2>
+    <div class="saving-target">
+      <div class="top-row">
+        <h3 class="purple-text">✈️ Liburan Bali</h3>
+        <span class="chip chip-purple">65%</span>
+      </div>
+      <p class="muted" style="font-size:12px;">Target: Rp 2.000.000 · Deadline: Desember 2026</p>
+      <div class="progress-wrap" style="background:rgba(255,255,255,0.4);"><div class="progress-fill" style="width:65%; background:#534AB7;"></div></div>
+      <p style="font-size:12px; color:#534AB7;">Terkumpul Rp 1.300.000 · Kurang Rp 700.000</p>
+    </div>
+    <div class="saving-target" style="background:#E1F5EE; border:0.5px solid #9FE1CB;">
+      <div class="top-row">
+        <h3 class="green-text">📱 HP baru</h3>
+        <span class="chip chip-green">32%</span>
+      </div>
+      <p class="muted" style="font-size:12px;">Target: Rp 3.500.000 · Deadline: Maret 2027</p>
+      <div class="progress-wrap" style="background:rgba(255,255,255,0.4);"><div class="progress-fill" style="width:32%; background:#0F6E56;"></div></div>
+      <p style="font-size:12px; color:#0F6E56;">Terkumpul Rp 1.120.000 · Kurang Rp 2.380.000</p>
+    </div>
+    <button class="btn btn-outline" style="margin-top:6px;" onclick="showToast('Fitur tambah target segera hadir!')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0F6E56" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Tambah target baru
+    </button>
+    <h2 style="margin-top:16px; margin-bottom:8px;">Integrasi e-wallet</h2>
+    <div class="card">
+      <p style="font-size:12px; color:#888; margin-bottom:10px;">Hubungkan e-wallet untuk sinkronisasi otomatis transaksi</p>
+      <div style="margin-bottom:8px;">
+        <span class="wallet-pill" style="background:#00AED6; color:#fff;">GoPay ✓</span>
+        <span class="wallet-pill" style="background:#4C3494; color:#fff;">OVO ✓</span>
+        <span class="wallet-pill" style="background:#EE4D2D; color:#fff;">ShopeePay</span>
+        <span class="wallet-pill">DANA</span>
+        <span class="wallet-pill">BCA Mobile</span>
+      </div>
+      <button class="btn btn-sm btn-primary" onclick="showToast('Fitur sinkronisasi API dalam pengembangan')">Hubungkan semua →</button>
+    </div>
+  </div>
+
+  <!-- SCREEN: LAPORAN -->
+  <div id="screen-laporan" class="screen">
+    <h2>Laporan keuangan</h2>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px;">
+      <div class="card" style="padding:12px; margin:0; background:#E1F5EE; border-color:#9FE1CB;">
+        <p class="label green-text">Pemasukan</p>
+        <div style="font-size:18px; font-weight:700; color:#0F6E56; margin-top:4px;">Rp 2.500.000</div>
+      </div>
+      <div class="card" style="padding:12px; margin:0; background:#FCEBEB; border-color:#F7C1C1;">
+        <p class="label red-text">Pengeluaran</p>
+        <div style="font-size:18px; font-weight:700; color:#A32D2D; margin-top:4px;">Rp 1.750.000</div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:14px;">
+      <h3 style="margin-bottom:12px;">Sebaran kategori bulan ini</h3>
+      <div style="display:flex; align-items:center; gap:16px;">
+        <div style="width:100px; height:100px; border-radius:50%; background:conic-gradient(#639922 0% 40%, #378ADD 40% 60%, #D85A30 60% 90%, #BA7517 90% 100%); flex-shrink:0; position:relative;">
+          <div style="width:52px; height:52px; background:#fff; border-radius:50%; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#111;">Juni</div>
+        </div>
+        <div style="flex:1;">
+          <div style="display:flex; align-items:center; gap:6px; font-size:12px; margin-bottom:6px;"><span style="width:8px; height:8px; border-radius:50%; background:#639922; display:inline-block;"></span>Makan & minum — 40%</div>
+          <div style="display:flex; align-items:center; gap:6px; font-size:12px; margin-bottom:6px;"><span style="width:8px; height:8px; border-radius:50%; background:#378ADD; display:inline-block;"></span>Transportasi — 20%</div>
+          <div style="display:flex; align-items:center; gap:6px; font-size:12px; margin-bottom:6px;"><span style="width:8px; height:8px; border-radius:50%; background:#D85A30; display:inline-block;"></span>Belanja online — 30%</div>
+          <div style="display:flex; align-items:center; gap:6px; font-size:12px;"><span style="width:8px; height:8px; border-radius:50%; background:#BA7517; display:inline-block;"></span>Hiburan — 10%</div>
+        </div>
+      </div>
+    </div>
+    <h2 style="margin-bottom:10px;">Insight dari AI SadarUang</h2>
+    <div class="card card-green" style="margin-bottom:10px; display:flex; align-items:flex-start; gap:10px;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F6E56" stroke-width="2" style="flex-shrink:0; margin-top:2px;"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+      <div><h3 class="green-text">Belanja impulsif turun 24%</h3><p>Dibanding bulan lalu. Paling besar di kategori belanja online setelah scroll malam hari.</p></div>
+    </div>
+    <div class="card card-amber" style="margin-bottom:10px; display:flex; align-items:flex-start; gap:10px;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#854F0B" stroke-width="2" style="flex-shrink:0; margin-top:2px;"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+      <div><h3 class="amber-text">Waspadai pukul 21.00–00.00</h3><p>73% transaksi impulsifmu terjadi di jam ini. Coba matikan notifikasi Shopee & TikTok di malam hari.</p></div>
+    </div>
+    <div class="card card-blue" style="margin-bottom:14px; display:flex; align-items:flex-start; gap:10px;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#185FA5" stroke-width="2" style="flex-shrink:0; margin-top:2px;"><path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+      <div><h3 class="blue-text">Saran AI: gunakan metode 24 jam</h3><p>Dari 5 transaksi yang ditunda, 3 di antaranya akhirnya tidak jadi dibeli — menghemat Rp 780.000!</p></div>
+    </div>
+    <h2 style="margin-bottom:10px;">Tren pengeluaran 6 bulan</h2>
+    <div class="card">
+      <div style="display:flex; align-items:flex-end; gap:8px; height:80px; padding-bottom:4px;">
+        <div style="flex:1; display:flex; flex-direction:column; align-items:center; gap:4px;"><div style="width:100%; background:#E1F5EE; border-radius:4px 4px 0 0; height:52px;"></div><span style="font-size:9px; color:#aaa;">Jan</span></div>
+        <div style="flex:1; display:flex; flex-direction:column; align-items:center; gap:4px;"><div style="width:100%; background:#9FE1CB; border-radius:4px 4px 0 0; height:64px;"></div><span style="font-size:9px; color:#aaa;">Feb</span></div>
+        <div style="flex:1; display:flex; flex-direction:column; align-items:center; gap:4px;"><div style="width:100%; background:#5DCAA5; border-radius:4px 4px 0 0; height:72px;"></div><span style="font-size:9px; color:#aaa;">Mar</span></div>
+        <div style="flex:1; display:flex; flex-direction:column; align-items:center; gap:4px;"><div style="width:100%; background:#1D9E75; border-radius:4px 4px 0 0; height:58px;"></div><span style="font-size:9px; color:#aaa;">Apr</span></div>
+        <div style="flex:1; display:flex; flex-direction:column; align-items:center; gap:4px;"><div style="width:100%; background:#0F6E56; border-radius:4px 4px 0 0; height:62px;"></div><span style="font-size:9px; color:#aaa;">Mei</span></div>
+        <div style="flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; position:relative;"><div style="width:100%; background:#0F6E56; border-radius:4px 4px 0 0; height:50px; border:2px solid #0F6E56;"></div><span style="font-size:9px; font-weight:700; color:#0F6E56;">Jun ⭐</span></div>
+      </div>
+      <p style="font-size:11px; color:#aaa; text-align:center; margin-top:6px;">Juni terendah dalam 6 bulan terakhir 🎉</p>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <!-- Bottom Nav -->
+  <nav class="navbar">
+    <button class="nav-item active" id="nav-home" onclick="goToScreen('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span class="nav-label">Beranda</span>
+    </button>
+    <button class="nav-item" id="nav-catat" onclick="goToScreen('catat')">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+      <span class="nav-label">Catat</span>
+    </button>
+    <button class="nav-item" id="nav-tunda" onclick="goToScreen('tunda')">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span class="nav-label">Tunda</span>
+    </button>
+    <button class="nav-item" id="nav-tabungan" onclick="goToScreen('tabungan')">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M12 2a10 10 0 110 20A10 10 0 0112 2zm0 6v4l3 3"/><circle cx="12" cy="12" r="1"/></svg>
+      <span class="nav-label">Tabungan</span>
+    </button>
+    <button class="nav-item" id="nav-laporan" onclick="goToScreen('laporan')">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <span class="nav-label">Laporan</span>
+    </button>
+  </nav>
+
+</div>
+
+<script>
+var currentScreen = 'home';
+var savedTotal = 780000;
+var checks = {};
+var selectedMood = 'happy';
+var remaining = 23*3600 + 47*60 + 12;
+
+function goToScreen(name) {
+  document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+  var el = document.getElementById('screen-' + name);
+  if(el) { el.classList.add('active'); el.scrollTop = 0; }
+  document.querySelectorAll('.nav-item').forEach(function(b){ b.classList.remove('active'); });
+  var nb = document.getElementById('nav-' + name);
+  if(nb) nb.classList.add('active');
+  currentScreen = name;
+}
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, 2500);
+}
+
+function selectMood(btn, mood) {
+  selectedMood = mood;
+  document.querySelectorAll('#mood-selector .btn').forEach(function(b){
+    b.style.background = '#f5f5f5'; b.style.color = '#555'; b.style.borderColor = '#eee';
+  });
+  btn.style.background = '#E1F5EE'; btn.style.color = '#0F6E56'; btn.style.borderColor = '#9FE1CB';
+}
+
+function simpanTransaksi() {
+  var kat = document.getElementById('inp-kategori').value;
+  var jml = parseInt(document.getElementById('inp-jumlah').value) || 0;
+  document.getElementById('ai-result').style.display = 'none';
+  document.getElementById('simpan-ok').style.display = 'none';
+  var isRisky = (kat === 'belanja' || kat === 'hiburan') && (selectedMood === 'bored' || selectedMood === 'stressed' || selectedMood === 'fomo' || selectedMood === 'sad');
+  var isLarge = jml > 100000;
+  if(isRisky || isLarge) {
+    var msgs = [
+      'Transaksi ini terdeteksi sebagai belanja emosional. Mood kamu saat ini (' + selectedMood + ') biasanya memicu keputusan impulsif. Coba tunda 24 jam dulu?',
+      'AI mendeteksi pola serupa 3x minggu ini, total Rp ' + (jml*3).toLocaleString('id') + '. Ini bisa mempengaruhi target tabungan Bali kamu.',
+      'Kategori belanja online di malam hari adalah pola impulsif yang paling sering kamu lakukan. Mau refleksi dulu?'
+    ];
+    document.getElementById('ai-msg').textContent = msgs[Math.floor(Math.random()*msgs.length)];
+    document.getElementById('ai-result').style.display = 'block';
+  } else {
+    document.getElementById('simpan-ok').style.display = 'block';
+    showToast('Transaksi berhasil dicatat!');
+  }
+}
+
+function lanjutBeli() {
+  document.getElementById('ai-result').style.display = 'none';
+  document.getElementById('simpan-ok').style.display = 'block';
+  showToast('Transaksi disimpan');
+}
+
+function toggleCheck(id) {
+  var el = document.getElementById(id);
+  el.classList.toggle('checked');
+  checks[id] = el.classList.contains('checked');
+  var all = checks['chk1'] && checks['chk2'] && checks['chk3'];
+  document.getElementById('refleksi-result').style.display = all ? 'block' : 'none';
+}
+
+function cekRefleksi() {
+  var all = checks['chk1'] && checks['chk2'] && checks['chk3'];
+  if(!all) { showToast('Centang semua pertanyaan refleksi dulu'); return; }
+  showToast('Transaksi dilanjutkan dengan bijak!');
+  goToScreen('home');
+}
+
+function batalkanDanTabung() {
+  savedTotal += 280000;
+  document.getElementById('total-saved').textContent = 'Rp ' + savedTotal.toLocaleString('id');
+  var list = document.getElementById('tunda-list');
+  var first = list.querySelector('.txn-item');
+  if(first) {
+    var chip = first.querySelector('.chip');
+    if(chip) { chip.className = 'chip chip-green'; chip.textContent = 'Ditabung'; }
+  }
+  showToast('Rp 280.000 berhasil ditabung! 🎉');
+}
+
+setInterval(function(){
+  if(remaining <= 0) return;
+  remaining--;
+  var h = Math.floor(remaining/3600);
+  var m = Math.floor((remaining%3600)/60);
+  var s = remaining%60;
+  var pad = function(v){ return String(v).padStart(2,'0'); };
+  var el = document.getElementById('tunda-countdown');
+  if(el) el.textContent = pad(h) + ':' + pad(m) + ':' + pad(s);
+}, 1000);
+
+var HARI_ID = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+var BULAN_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
+function updateWaktu() {
+  var now = new Date();
+  var h = now.getHours(), m = now.getMinutes();
+  var jamStr = String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0');
+  var el = document.getElementById('jam-statusbar');
+  if(el) el.textContent = jamStr;
+  var sapaan = h < 11 ? 'Selamat pagi,' : h < 15 ? 'Selamat siang,' : h < 18 ? 'Selamat sore,' : 'Selamat malam,';
+  var elSapaan = document.getElementById('sapaan-waktu');
+  if(elSapaan) elSapaan.textContent = sapaan;
+  var tgl = HARI_ID[now.getDay()] + ', ' + now.getDate() + ' ' + BULAN_ID[now.getMonth()] + ' ' + now.getFullYear();
+  var elTgl = document.getElementById('tanggal-hari');
+  if(elTgl) elTgl.textContent = tgl;
+}
+
+function updateNama(nama) {
+  var el = document.getElementById('sapaan-nama');
+  if(el) el.textContent = (nama || 'Pengguna') + ' 👋';
+}
+
+setInterval(updateWaktu, 1000);
+updateWaktu();
+
+function getUsers() { try { return JSON.parse(localStorage.getItem('su_users') || '[]'); } catch(e) { return []; } }
+function saveUsers(u) { try { localStorage.setItem('su_users', JSON.stringify(u)); } catch(e) {} }
+function getSesi() { try { return JSON.parse(localStorage.getItem('su_sesi') || 'null'); } catch(e) { return null; } }
+function setSesi(u) { try { localStorage.setItem('su_sesi', JSON.stringify(u)); } catch(e) {} }
+function hapusSesi() { try { localStorage.removeItem('su_sesi'); } catch(e) {} }
+
+function authTab(tab) {
+  ['masuk','daftar'].forEach(function(t){
+    document.getElementById('tab-'+t).classList.toggle('active', t===tab);
+    document.getElementById('form-'+t).classList.toggle('active', t===tab);
+  });
+  document.getElementById('err-masuk').style.display='none';
+  document.getElementById('err-daftar').style.display='none';
+  document.getElementById('ok-daftar').style.display='none';
+}
+
+function lihatPw(id, btn) {
+  var inp = document.getElementById(id);
+  var show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  btn.style.color = show ? '#0F6E56' : '#bbb';
+}
+
+function cekKuatPw(val) {
+  var skor = 0;
+  if(val.length>=8) skor++;
+  if(/[A-Z]/.test(val)) skor++;
+  if(/[0-9]/.test(val)) skor++;
+  if(/[^A-Za-z0-9]/.test(val)) skor++;
+  var f = document.getElementById('pw-fill');
+  f.style.width = (skor*25)+'%';
+  f.style.background = ['#E24B4A','#BA7517','#1D9E75','#0F6E56'][skor-1] || '#eee';
+}
+
+function masukApp(nama) {
+  document.getElementById('auth-overlay').classList.add('hidden');
+  updateNama(nama);
+  showToast('Selamat datang, ' + nama.split(' ')[0] + '! 👋');
+}
+
+function doMasuk() {
+  var email = document.getElementById('m-email').value.trim().toLowerCase();
+  var pw    = document.getElementById('m-pw').value;
+  var err   = document.getElementById('err-masuk');
+  err.style.display='none';
+  if(!email||!pw){ err.textContent='Email dan password wajib diisi.'; err.style.display='block'; return; }
+  var users = getUsers();
+  var user  = users.find(function(u){ return u.email===email && u.pw===pw; });
+  if(!user){ err.textContent='Email atau password salah. Belum punya akun? Pilih tab Daftar.'; err.style.display='block'; return; }
+  setSesi(user);
+  masukApp(user.nama);
+}
+
+function doDaftar() {
+  var nama  = document.getElementById('d-nama').value.trim();
+  var email = document.getElementById('d-email').value.trim().toLowerCase();
+  var pw    = document.getElementById('d-pw').value;
+  var pw2   = document.getElementById('d-pw2').value;
+  var err   = document.getElementById('err-daftar');
+  var ok    = document.getElementById('ok-daftar');
+  err.style.display='none'; ok.style.display='none';
+  if(!nama||!email||!pw||!pw2){ err.textContent='Semua field wajib diisi.'; err.style.display='block'; return; }
+  if(!/\S+@\S+\.\S+/.test(email)){ err.textContent='Format email tidak valid.'; err.style.display='block'; return; }
+  if(pw.length<8){ err.textContent='Password minimal 8 karakter.'; err.style.display='block'; return; }
+  if(pw!==pw2){ err.textContent='Password dan konfirmasi tidak cocok.'; err.style.display='block'; return; }
+  var users = getUsers();
+  if(users.find(function(u){ return u.email===email; })){ err.textContent='Email sudah terdaftar. Silakan masuk.'; err.style.display='block'; return; }
+  var newUser = {nama:nama, email:email, pw:pw};
+  users.push(newUser);
+  saveUsers(users);
+  setSesi(newUser);
+  ok.textContent='✅ Akun berhasil dibuat, '+nama.split(' ')[0]+'!';
+  ok.style.display='block';
+  setTimeout(function(){ masukApp(nama); }, 1000);
+}
+
+function doKeluar() {
+  hapusSesi();
+  document.getElementById('auth-overlay').classList.remove('hidden');
+  document.getElementById('m-email').value='';
+  document.getElementById('m-pw').value='';
+  document.getElementById('err-masuk').style.display='none';
+  authTab('masuk');
+  goToScreen('home');
+}
+
+function lupaPw() {
+  var email = document.getElementById('m-email').value.trim();
+  if(!email){ showToast('Masukkan email dulu, lalu klik Lupa password'); return; }
+  var users = getUsers();
+  var user = users.find(function(u){ return u.email===email.toLowerCase(); });
+  if(user){ showToast('Password kamu: '+user.pw+' (prototipe)'); }
+  else { showToast('Email tidak ditemukan.'); }
+}
+
+(function(){
+  var sesi = getSesi();
+  if(sesi){ masukApp(sesi.nama); }
+})();
+</script>
+</body>
+</html>
